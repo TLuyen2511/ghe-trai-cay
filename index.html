@@ -2243,6 +2243,18 @@ document.getElementById('cai-ok').onclick=()=>{d.hidden=true;if(!nhung)try{local
     return 0;
   }
 
+  // Người chơi tự Đón ghe khác về trong lúc chơi: chuyển tài khoản Pi theo ngay, vì Pi Browser có thể xóa bộ nhớ máy khi thoát
+  function theoGhe(tok) {
+    var ban = 0, hong = 0;
+    var t = setInterval(async function () {
+      var n = window.ghePi.n(), cu = nho();
+      if (ban || !cu || !n.khoa || !n.ma || !n.id || n.id === cu) return;
+      ban = 1;
+      try { var d = await goi(tok, true); if (d.noi) { nho(d.id); bao('Tài khoản Pi đã chuyển sang ghe này') } else hong++ } catch (e) { hong++; console.warn('Pi:', e) }
+      ban = 0; if (hong > 5) clearInterval(t);
+    }, 3000);
+  }
+
   function dongBang() { var b = document.getElementById('d-cai'); if (b) b.hidden = true }   // bảng "Đang mở ghe của bạn"
 
   async function piVao() {
@@ -2269,6 +2281,7 @@ document.getElementById('cai-ok').onclick=()=>{d.hidden=true;if(!nhung)try{local
           try { var k = await goi(tok); if (k.noi) { nho(k.id); bao('Đã nối tài khoản Pi với ghe của bạn') } } catch (e) { console.warn('Pi:', e) }
         }, 5000);
       }
+      theoGhe(tok);
     } catch (e) { console.warn('Pi:', e) } finally { clearTimeout(hen); dongBang() }
   }
   if (document.readyState === 'complete') piVao(); else addEventListener('load', piVao);
