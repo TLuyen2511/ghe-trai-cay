@@ -2195,8 +2195,8 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 </script>
 <style>#d-cai p b{color:var(--red)}</style>
 <div class="dlg" id="d-cai" role="dialog" aria-modal="true" aria-labelledby="cai-h" hidden><div>
- <h2 id="cai-h">Giữ tiến trình</h2><p id="cai-p"></p>
- <button class="big" id="cai-ok">Để sau, chơi luôn</button>
+ <h2 id="cai-h">Đang mở ghe của bạn</h2><p id="cai-p">Đợi vài giây để lấy đúng tiến trình theo tài khoản Pi.</p>
+ <button class="big" id="cai-ok">Không đợi, chơi luôn</button>
 </div></div>
 <script>{
 // Trên iPhone, game ở Màn hình chính có chỗ lưu riêng và không bị Safari dọn sau 7 ngày, nên nhắc trước khi chơi.
@@ -2206,7 +2206,7 @@ const app=navigator.standalone===true||matchMedia('(display-mode: standalone)').
 let cho=true;try{cho=!localStorage.getItem('ghe-trai-cay-nhac')}catch(e){}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 const p=document.getElementById('cai-p'),d=document.getElementById('d-cai');
-if(!app&&(nhung||(ios&&cho))){
+let coGhe=0;try{coGhe=!!JSON.parse(localStorage.getItem('ghe-trai-cay-mang')).ma}catch(e){}if(!coGhe)d.hidden=false;if(0){
   p.innerHTML=nhung?'Bạn đang mở game trong một ứng dụng khác nên tiến trình dễ bị mất. Hãy chép link rồi mở bằng <b>'+(ios?'Safari':'Chrome')+'</b>.'
     :'Trước khi chơi, bấm nút <b>Chia sẻ</b> của trình duyệt, chọn <b>Thêm vào MH chính</b>, rồi mở game từ biểu tượng mới. Làm vậy thì tiến trình không bị xóa.';
   d.hidden=false}
@@ -2239,8 +2239,11 @@ document.getElementById('cai-ok').onclick=()=>{d.hidden=true;if(!nhung)try{local
     return 0;
   }
 
+  function dongBang() { var b = document.getElementById('d-cai'); if (b) b.hidden = true }   // bảng "Đang mở ghe của bạn"
+
   async function piVao() {
-    if (!window.Pi || !window.ghePi) return;
+    if (!window.Pi || !window.ghePi) { dongBang(); return }
+    var hen = setTimeout(dongBang, 20000);   // Pi không trả lời thì cho chơi luôn
     try {
       await Pi.init({ version: '2.0' });
       var auth = await Pi.authenticate(['username'], onIncompletePaymentFound);
@@ -2262,7 +2265,7 @@ document.getElementById('cai-ok').onclick=()=>{d.hidden=true;if(!nhung)try{local
           try { var k = await goi(tok); if (k.noi) { nho(k.id); bao('Đã nối tài khoản Pi với ghe của bạn') } } catch (e) { console.warn('Pi:', e) }
         }, 5000);
       }
-    } catch (e) { console.warn('Pi:', e) }
+    } catch (e) { console.warn('Pi:', e) } finally { clearTimeout(hen); dongBang() }
   }
   if (document.readyState === 'complete') piVao(); else addEventListener('load', piVao);
 })();
